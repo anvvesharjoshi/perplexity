@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+MIT License
+
+Copyright (c) 2026 anvvesharjoshi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--> 
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="description" content="Calculate real token probabilities and perplexity locally with DistilGPT-2, then explore the math by hand.">
+<title>Perplexity Explorer — A measure of surprise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#22243a;--muted:#6d7187;--border:#e4e6ef;--blue:#5263d9;--purple:#7862cc;--soft:#f0edfa;--soft-blue:#eef1fe;--green:#24816a;--red:#b52d43;--red-bg:#fff0f2;--sans:'DM Sans',sans-serif;--display:'Space Grotesk',sans-serif;--mono:'IBM Plex Mono',monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:35px}body{margin:0;font-family:var(--sans);color:var(--text);background:var(--bg);line-height:1.6}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.6}a{color:inherit;text-decoration:none}:focus-visible{outline:3px solid var(--purple);outline-offset:4px}::selection{background:var(--soft);color:var(--purple)}.container{width:min(1060px,calc(100% - 56px));margin:auto}.topbar{height:80px;border-bottom:1px solid var(--border);background:var(--card)}.nav{height:100%;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font:600 18px var(--display);display:flex;align-items:center;gap:11px;letter-spacing:-.5px}.brand-icon{display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:var(--soft);color:var(--purple);font:500 23px var(--display)}.nav-note{color:var(--muted);font:10px var(--mono);display:flex;align-items:center;gap:8px;letter-spacing:.6px}.green-dot{display:inline-block;height:6px;width:6px;background:var(--green);border-radius:50%}.hero{padding:62px 0 43px;display:flex;justify-content:space-between;align-items:center;gap:35px}.eyebrow{font:500 10px var(--mono);letter-spacing:1.5px;color:var(--purple);text-transform:uppercase}.hero h1{font:500 clamp(33px,4.2vw,49px)/1.15 var(--display);letter-spacing:-1.8px;margin:15px 0}.hero h1 span{color:var(--purple)}.hero p{color:var(--muted);max-width:550px;font-size:14px;margin:0;line-height:1.8}.hero-math{flex-shrink:0;border-left:1px solid var(--border);padding:15px 5px 15px 35px;text-align:center}.hero-math .formula{font:500 23px var(--display);color:var(--purple);letter-spacing:-1px}.hero-math small{font:10px var(--mono);color:var(--muted);display:block;margin-top:14px}.section{margin-bottom:26px}.card{background:var(--card);border:1px solid var(--border);border-radius:17px;box-shadow:0 3px 9px rgba(37,37,68,.025);overflow:hidden}.section-head{padding:24px 28px;display:flex;align-items:flex-start;gap:15px;border-bottom:1px solid var(--border)}.number{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:8px;color:var(--purple);background:var(--soft);font:500 12px var(--mono)}.heading{flex:1;min-width:0}.heading h2{font:500 20px/1.4 var(--display);letter-spacing:-.4px;margin:0 0 4px}.heading p{font-size:12px;margin:0;color:var(--muted)}.badge{border:1px solid var(--border);border-radius:99px;padding:5px 9px;white-space:nowrap;font:9px var(--mono);color:var(--muted);margin-top:2px}.badge.simulated{background:var(--soft);border-color:var(--soft);color:var(--purple)}.card-body{padding:24px 28px}.input-label{display:block;font:10px var(--mono);color:var(--muted);letter-spacing:.7px;margin-bottom:9px}textarea{width:100%;min-height:95px;border:1px solid var(--border);border-radius:10px;padding:18px 20px;resize:vertical;font-size:21px;line-height:1.6;color:var(--text);background:var(--bg)}.samples{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:13px}.samples-label{font-size:10px;color:var(--muted);margin-right:3px}.sample{border:1px solid var(--border);border-radius:7px;padding:6px 10px;background:var(--card);color:var(--muted);font-size:11px;transition:border-color .2s,background .2s}.sample:hover{background:var(--soft);border-color:var(--purple);color:var(--purple)}.input-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:24px}.btn{border:1px solid var(--blue);border-radius:8px;background:var(--blue);color:var(--card);font-weight:600;font-size:12px;padding:12px 17px;transition:transform .2s,box-shadow .2s;white-space:nowrap}.btn:hover{transform:translateY(-1px);box-shadow:0 5px 15px rgba(82,99,217,.15)}.btn.secondary{background:var(--card);border-color:var(--border);color:var(--purple);padding:9px 13px}.btn .arrow{margin-left:17px;font-size:16px}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;min-height:22px}.status.ready{color:var(--green)}.status.error{color:var(--red);background:var(--red-bg);padding:10px 13px;border-radius:8px;display:block}.status.loading:before{content:'';width:10px;height:10px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--purple);animation:spin .9s linear infinite;flex-shrink:0}.privacy-note{font-size:10px;color:var(--muted);margin:16px 0 0;line-height:1.8}.empty{padding:36px 24px;color:var(--muted);text-align:center;font-size:12px;border:1px dashed var(--border);border-radius:10px;background:var(--bg)}.empty-symbol{display:block;font:500 24px var(--mono);color:var(--purple);margin-bottom:9px}.results:empty{display:none}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:12px}th{font:10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.4px;background:var(--bg);border-block:1px solid var(--border);padding:12px 17px}th:first-child{border-left:1px solid var(--border);border-radius:8px 0 0 8px}th:last-child{border-right:1px solid var(--border)}td{padding:13px 17px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:12px}td:first-child{color:var(--muted);font-size:10px;width:55px}.token{display:inline-block;border-radius:5px;padding:3px 8px;background:var(--soft-blue);color:var(--blue);max-width:260px;overflow-wrap:anywhere}.probability{color:var(--green)}.reciprocal{color:var(--purple)}.calculation{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:0;margin-top:22px;border:1px solid var(--border);border-radius:11px;overflow:hidden}.step{padding:19px 18px;min-width:0}.step+.step{border-left:1px solid var(--border)}.step-label{font:500 9px var(--mono);color:var(--muted);letter-spacing:.6px;text-transform:uppercase}.step h3{font:500 13px var(--display);margin:9px 0}.step .math{font:11px/1.9 var(--mono);color:var(--purple);overflow-wrap:anywhere;max-height:150px;overflow:auto}.step .n-value{font:500 28px var(--display);letter-spacing:-1px;margin-top:2px}.step.answer{background:var(--soft)}.perplexity{font:500 39px/1.2 var(--display);color:var(--purple);letter-spacing:-1.6px;overflow-wrap:anywhere;margin:10px 0 6px}.answer-note{font-size:10px;color:var(--muted);line-height:1.7}.log-note{font-size:10px;color:var(--muted);margin:15px 0 0}.scoring-caption{font:10px var(--mono);color:var(--muted);margin:0 0 14px;overflow-wrap:anywhere}.prediction-list{display:grid;grid-template-columns:1fr 1fr;gap:11px 35px}.prediction{display:grid;grid-template-columns:25px 115px 1fr 55px;align-items:center;gap:10px;min-width:0;padding:9px 0}.prediction .rank{font:10px var(--mono);color:var(--muted)}.prediction .name{font:11px var(--mono);overflow-wrap:anywhere;color:var(--text)}.prediction .track{height:8px;border-radius:5px;background:var(--bg);overflow:hidden}.prediction .bar{height:100%;background:var(--purple);opacity:.45;border-radius:5px;min-width:2px}.prediction:first-child .bar{opacity:1;background:var(--blue)}.prediction:first-child .name{color:var(--blue);font-weight:500}.prediction .percent{font:10px var(--mono);text-align:right;color:var(--muted)}.prediction:first-child .percent{color:var(--blue)}.prediction-note{font-size:10px;color:var(--muted);margin:18px 0 0}.manual-intro{display:flex;justify-content:space-between;gap:20px;margin-bottom:20px;align-items:flex-start}.manual-intro p{margin:0;max-width:420px;font-size:12px;color:var(--muted)}.manual-intro .samples{margin:0}.manual-columns{display:grid;grid-template-columns:1.25fr 1fr 74px;gap:12px;padding:0 10px 9px;color:var(--muted);font:9px var(--mono);letter-spacing:.5px;text-transform:uppercase}.manual-row{display:grid;grid-template-columns:1.25fr 1fr 74px;gap:12px;margin-bottom:9px}.manual-row input{border:1px solid var(--border);border-radius:7px;padding:10px 12px;min-width:0;width:100%;font:12px var(--mono);color:var(--text);background:var(--bg)}.manual-row input:invalid{border-color:var(--red)}.remove{background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-size:10px;padding:8px}.remove:hover{border-color:var(--red);color:var(--red)}.manual-actions{margin:15px 0 24px;display:flex;align-items:center;gap:15px;flex-wrap:wrap}.manual-error{color:var(--red);font-size:11px}.manual-divider{height:1px;background:var(--border);margin-bottom:22px}.footer{padding:12px 0 35px;display:flex;justify-content:space-between;gap:20px;font:10px/1.8 var(--mono);color:var(--muted)}.footer a{color:var(--purple)}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:800px){.hero-math{display:none}.hero{padding:42px 0 30px}.section-head{padding:21px}.card-body{padding:21px}.prediction-list{grid-template-columns:1fr}.prediction{grid-template-columns:25px 130px 1fr 60px}.manual-intro{flex-direction:column;gap:13px}.calculation{grid-template-columns:1fr 1fr}.step.answer{grid-column:1/-1;border-left:0;border-top:1px solid var(--border)}.perplexity{font-size:37px}.nav-note{font-size:9px}.badge{font-size:8px}}@media(max-width:500px){.container{width:calc(100% - 28px)}.topbar{height:68px}.brand{font-size:16px}.nav-note{display:none}.hero h1{font-size:37px}.hero p{font-size:13px}.section-head{padding:18px 16px;gap:10px}.heading h2{font-size:18px}.heading p{font-size:11px}.badge{white-space:normal;max-width:100px;text-align:center}.number{height:26px;width:26px;font-size:10px}.card-body{padding:18px 16px}.input-actions{flex-direction:column;align-items:flex-start;gap:12px}.input-actions .btn{width:100%}.status{font-size:10px}textarea{font-size:18px;padding:15px}.sample{font-size:10px}.samples{gap:6px}.calculation{grid-template-columns:1fr}.step+.step{border-left:0;border-top:1px solid var(--border)}.step.answer{grid-column:auto}.step{padding:15px}.prediction{grid-template-columns:18px 90px 1fr 52px;gap:7px}.prediction .name{font-size:10px}td,th{padding:12px 10px}.manual-row,.manual-columns{grid-template-columns:1.2fr .8fr 58px;gap:7px}.manual-row input{padding:10px;font-size:11px}.remove{font-size:9px;padding:7px 3px}.footer{flex-direction:column;gap:7px}.scoring-caption{font-size:9px}.hero{padding-top:33px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="container nav"><a href="#" class="brand"><span class="brand-icon" aria-hidden="true">p</span>Perplexity Explorer</a><span class="nav-note"><span class="green-dot"></span> LOCAL INFERENCE · REAL PROBABILITIES</span></div></header>
+<main class="container">
+<div class="hero"><div><span class="eyebrow">A little math. A different way to read.</span><h1>How surprising is<br><span>your sentence?</span></h1><p>See a language model’s probability for each token. Follow the calculation from probability to perplexity, then try the math yourself.</p></div><div class="hero-math" aria-label="Perplexity equals the exponential of average negative log probability"><div class="formula">PPL = exp(− ¹⁄ₙ Σ ln P)</div><small>LESS SURPRISE → LOWER PERPLEXITY</small></div></div>
+<section class="card section" id="sentence"><div class="section-head"><span class="number">01</span><div class="heading"><h2>Type a sentence</h2><p>Compare natural word order with a less expected sequence.</p></div><span class="badge">DISTILGPT-2 · Q8</span></div><div class="card-body"><label for="sentence-input" class="input-label">YOUR SENTENCE</label><textarea id="sentence-input" spellcheck="false">I love Python</textarea><div class="samples"><span class="samples-label">Try an example</span><button class="sample model-sample" data-sentence="I love Python">I love Python</button><button class="sample model-sample" data-sentence="Python love I">Python love I</button><button class="sample model-sample" data-sentence="The capital of France is Paris">The capital of France is Paris</button></div><div class="input-actions"><button class="btn" id="calculate">Calculate perplexity <span class="arrow">→</span></button><div class="status" id="model-status" role="status" aria-live="polite">Model loads on your first calculation.</div></div><p class="privacy-note">Runs in your browser. The first calculation downloads Xenova/distilgpt2 (quantized, about 80 MB). Later calculations reuse the model. No API key or server inference. The sentence stays on this device. Internet access and a current browser are required.</p></div></section>
+<section class="card section" id="model-calculation"><div class="section-head"><span class="number">02</span><div class="heading"><h2>Probability of each token → perplexity</h2><p>A token is a word, part of a word, or punctuation. ␣ marks a space.</p></div><span class="badge">FROM THE MODEL</span></div><div class="card-body"><div id="model-empty" class="empty"><span class="empty-symbol">P(token | context)</span>Your model results will appear after a calculation.<br>No probabilities are estimated or simulated here.</div><div id="model-results" class="results" hidden aria-live="polite"></div></div></section>
+<section class="card section" id="next-token"><div class="section-head"><span class="number">03</span><div class="heading"><h2>What does the model predict next?</h2><p>The eight most likely next tokens after your complete sentence.</p></div><span class="badge">NEXT-TOKEN DISTRIBUTION</span></div><div class="card-body"><div id="next-empty" class="empty">Calculate a sentence to see the model’s next-token predictions.</div><div id="next-results" hidden><p class="scoring-caption" id="prediction-context"></p><div class="prediction-list" id="prediction-bars"></div><p class="prediction-note">The top prediction is highlighted. Bar lengths are scaled to that prediction. Percentages use the full vocabulary; these eight tokens need not add up to 100%.</p></div></div></section>
+<section class="card section" id="by-hand"><div class="section-head"><span class="number">04</span><div class="heading"><h2>Try it by hand</h2><p>Choose your own probabilities and watch the same calculation update live.</p></div><span class="badge simulated">Simulated, not from the model</span></div><div class="card-body"><div class="manual-intro"><p>Each value is the probability of that token given its preceding context. Use a value greater than 0 and no greater than 1. These values do not have to sum to 1.</p><div class="samples"><button class="sample" data-preset="python">I love Python</button><button class="sample" data-preset="eighths">All 1/8</button><button class="sample" data-preset="surprise">One surprising word</button></div></div><div class="manual-columns" aria-hidden="true"><span>Token name</span><span>Probability P</span><span>Action</span></div><div id="manual-rows"></div><div class="manual-actions"><button class="btn secondary" id="add-token">+ Add token</button><span class="manual-error" id="manual-error" role="status" aria-live="polite"></span></div><div class="manual-divider"></div><div id="manual-results" aria-live="polite"></div></div></section>
+</main><footer class="container footer"><span>Perplexity is a model-dependent measure, not a test of truth or grammar.</span><span>Built with <a href="https://huggingface.co/docs/transformers.js">Transformers.js ↗</a></span></footer>
+<script>
+'use strict';
+// Serve this single file: python3 -m http.server 8001
+// Open http://localhost:8001. The browser fetches its library and model from CDNs.
+const $ = id => document.getElementById(id);
+const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+const visibleToken = token => token.replace(/ /g,'␣').replace(/\n/g,'↵').replace(/\t/g,'⇥');
+let busy = false;
+let libraryError = '';
+let manualTokens = [];
+
+// Large products stay in log space. Convert only when displaying a value.
+function formatLogNumber(logValue) {
+  if (logValue === 0) return '1';
+  const exponent = Math.floor(logValue / Math.LN10);
+  if (exponent > 6 || exponent < -4) {
+    const mantissa = Math.exp(logValue - exponent * Math.LN10);
+    return `${mantissa.toFixed(4)}e${exponent >= 0 ? '+' : ''}${exponent}`;
+  }
+  return Number(Math.exp(logValue).toPrecision(6)).toString();
+}
+function formatPerplexity(logPerplexity) {
+  if (logPerplexity > Math.log(1e7)) return formatLogNumber(logPerplexity);
+  return Math.exp(logPerplexity).toFixed(2);
+}
+function renderCalculation(target, rows, caption) {
+  const logProduct = rows.reduce((sum,row) => sum - row.logP,0);
+  const logPerplexity = logProduct / rows.length;
+  const product = formatLogNumber(logProduct);
+  const multiplication = rows.map(row => formatLogNumber(-row.logP)).join(' × ');
+  target.innerHTML = `<p class="scoring-caption">${escapeHTML(caption)}</p><div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Token</th><th scope="col">Probability P</th><th scope="col">1/P</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${String(index+1).padStart(2,'0')}</td><td><span class="token">${escapeHTML(visibleToken(row.token))||'∅'}</span></td><td class="probability">${formatLogNumber(row.logP)}</td><td class="reciprocal">${formatLogNumber(-row.logP)}</td></tr>`).join('')}</tbody></table></div><div class="calculation"><div class="step"><span class="step-label">Step 1 / Multiply</span><h3>Multiply all the 1/P values</h3><div class="math">${multiplication}<br>≈ ${product}</div></div><div class="step"><span class="step-label">Step 2 / Count</span><h3>N = number of tokens</h3><div class="n-value">${rows.length}</div><span class="answer-note">Every scored token counts once.</span></div><div class="step answer"><span class="step-label">Step 3 / Take the Nth root</span><h3>Perplexity = (product)<sup>1/N</sup></h3><div class="math">(${product})<sup>1/${rows.length}</sup> ≈</div><div class="perplexity">${formatPerplexity(logPerplexity)}</div><span class="answer-note">Lower perplexity means less average surprise.</span></div></div><p class="log-note">Computed as exp(average of −ln P) to avoid product overflow. Displayed factors are rounded; the calculation uses full precision.</p>`;
+}
+function setStatus(text,kind='') {
+  $('model-status').textContent=text;
+  $('model-status').className=`status ${kind}`;
+}
+function hideModelResults() {
+  $('model-results').hidden=true; $('next-results').hidden=true;
+  $('model-empty').hidden=false; $('next-empty').hidden=false;
+}
+function lockModelControls(locked) {
+  busy=locked;
+  $('calculate').disabled=locked; $('sentence-input').disabled=locked;
+  document.querySelectorAll('.model-sample').forEach(button=>button.disabled=locked);
+  $('calculate').innerHTML=locked ? 'Calculating…' : 'Calculate perplexity <span class="arrow">→</span>';
+}
+// A failed module download must not prevent the hand calculator from working.
+function modelImportFailed() {
+  libraryError='Transformers.js could not load. Check your connection or content blocker, then reload the page.';
+  setStatus(libraryError,'error');
+  document.dispatchEvent(new Event('model-library-error'));
+}
+function waitForModelLibrary() {
+  if (window.calculateWithModel) return Promise.resolve();
+  if (libraryError) return Promise.reject(new Error(libraryError));
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>finish(new Error('The model library download timed out. Check your connection and reload.')),45000);
+    function finish(error) {
+      clearTimeout(timer);document.removeEventListener('model-library-ready',ready);document.removeEventListener('model-library-error',failed);
+      if(error)reject(error);else resolve();
+    }
+    function ready(){finish();}
+    function failed(){finish(new Error(libraryError));}
+    document.addEventListener('model-library-ready',ready,{once:true});
+    document.addEventListener('model-library-error',failed,{once:true});
+  });
+}
+async function calculate() {
+  if(busy)return;
+  const sentence=$('sentence-input').value;
+  hideModelResults();
+  if(!sentence.trim()){setStatus('Enter a sentence before calculating.','error');return;}
+  lockModelControls(true);setStatus('Preparing the model library…','loading');
+  try {
+    await waitForModelLibrary();
+    const result=await window.calculateWithModel(sentence);
+    renderCalculation($('model-results'),result.rows,`Scored: “${sentence}” · ${result.rows.length} tokens · start marker 50256 supplies context for the first token`);
+    $('prediction-context').textContent=`After: “${sentence}”`;
+    const highest=result.next[0].probability;
+    $('prediction-bars').innerHTML=result.next.map((item,index)=>`<div class="prediction"><span class="rank">${String(index+1).padStart(2,'0')}</span><span class="name" title="Token ID ${item.id}">${escapeHTML(visibleToken(item.token))||'∅'}</span><div class="track"><div class="bar" style="width:${item.probability/highest*100}%"></div></div><span class="percent">${(item.probability*100).toPrecision(3)}%</span></div>`).join('');
+    $('model-results').hidden=false;$('next-results').hidden=false;$('model-empty').hidden=true;$('next-empty').hidden=true;
+    setStatus('Model ready · Calculation complete','ready');
+  } catch(error) {
+    // Never replace a failed model calculation with invented probabilities.
+    hideModelResults();setStatus(`Calculation failed: ${error.message || String(error)}`,'error');
+  } finally {lockModelControls(false);}
+}
+$('calculate').addEventListener('click',calculate);
+document.querySelectorAll('.model-sample').forEach(button=>button.addEventListener('click',()=>{if(busy)return;$('sentence-input').value=button.dataset.sentence;calculate();}));
+$('sentence-input').addEventListener('input',()=>{hideModelResults();setStatus('Sentence changed. Calculate to update the model results.');});
+
+// Section 4 has its own explicit simulated inputs. It never feeds model output.
+function renderManualRows() {
+  $('manual-rows').innerHTML=manualTokens.map((row,index)=>`<div class="manual-row"><input type="text" value="${escapeHTML(row.token)}" data-index="${index}" data-field="token" aria-label="Token ${index+1} name"><input type="number" min="0" max="1" step="any" value="${escapeHTML(row.probability)}" data-index="${index}" data-field="probability" aria-label="Token ${index+1} probability"><button class="remove" data-remove="${index}" aria-label="Remove token ${index+1}">Remove</button></div>`).join('');
+  updateManualCalculation();
+}
+function updateManualCalculation() {
+  $('manual-error').textContent='';
+  if(!manualTokens.length){$('manual-results').innerHTML='<div class="empty">Add a token or choose a preset to begin.</div>';return;}
+  const invalid=manualTokens.findIndex(row=>!row.token.trim() || String(row.probability).trim()==='' || !Number.isFinite(Number(row.probability)) || Number(row.probability)<=0 || Number(row.probability)>1);
+  if(invalid>=0){$('manual-error').textContent=`Row ${invalid+1}: enter a token name and a probability greater than 0 and no greater than 1.`;$('manual-results').innerHTML='<div class="empty">Enter valid values to calculate perplexity.</div>';return;}
+  const rows=manualTokens.map(row=>({token:row.token,logP:Math.log(Number(row.probability))}));
+  renderCalculation($('manual-results'),rows,'Simulated, not from the model · Your chosen probabilities');
+}
+function loadPreset(name) {
+  if(name==='python')manualTokens=[{token:'I',probability:.5},{token:'love',probability:.8},{token:'Python',probability:.2}];
+  if(name==='eighths')manualTokens=Array.from({length:8},(_,index)=>({token:`Token ${index+1}`,probability:.125}));
+  if(name==='surprise')manualTokens=[{token:'One',probability:.9},{token:'very',probability:.9},{token:'surprising',probability:.9},{token:'word',probability:.01}];
+  renderManualRows();
+}
+$('manual-rows').addEventListener('input',event=>{
+  const input=event.target;if(!input.dataset.field)return;
+  manualTokens[Number(input.dataset.index)][input.dataset.field]=input.value;updateManualCalculation();
+});
+$('manual-rows').addEventListener('click',event=>{
+  const button=event.target.closest('[data-remove]');if(!button)return;
+  manualTokens.splice(Number(button.dataset.remove),1);renderManualRows();
+});
+$('add-token').addEventListener('click',()=>{manualTokens.push({token:`Token ${manualTokens.length+1}`,probability:.5});renderManualRows();$('manual-rows').lastElementChild.querySelector('input').focus();});
+document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>loadPreset(button.dataset.preset)));
+loadPreset('python');
+</script>
+<script type="module" id="model-module" onerror="modelImportFailed()">
+import { AutoTokenizer, AutoModelForCausalLM, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+
+const MODEL='Xenova/distilgpt2';
+let tokenizer=null;
+let model=null;
+
+async function loadModel() {
+  if(tokenizer && model)return;
+  setStatus('Downloading the model…','loading');
+  try {
+    tokenizer=tokenizer || await AutoTokenizer.from_pretrained(MODEL);
+    model=await AutoModelForCausalLM.from_pretrained(MODEL,{
+      dtype:'q8',
+      progress_callback(progress){
+        if(progress.status==='progress' && progress.file?.endsWith('.onnx') && Number.isFinite(progress.progress))setStatus(`Downloading the model… ${Math.round(progress.progress)}%`,'loading');
+      }
+    });
+    setStatus('Model ready','ready');
+  } catch(error) {model=null;throw new Error(`Could not load Xenova/distilgpt2. Check your connection and available browser memory. ${error.message || error}`);}
+}
+// Stable log-softmax: subtract the largest logit before exponentiation.
+function logNormalizer(data,offset,size) {
+  let max=-Infinity;
+  for(let j=0;j<size;j++)max=Math.max(max,data[offset+j]);
+  let sum=0;
+  for(let j=0;j<size;j++)sum+=Math.exp(data[offset+j]-max);
+  return max+Math.log(sum);
+}
+function disposeTensors(value) {
+  if(!value || typeof value!=='object')return;
+  if(typeof value.dispose==='function'){value.dispose();return;}
+  for(const item of Object.values(value))disposeTensors(item);
+}
+window.calculateWithModel=async function(sentence) {
+  await loadModel();
+  const realIds=tokenizer.encode(sentence);
+  if(!realIds.length)throw new Error('The tokenizer did not produce any tokens.');
+  // 50256 is GPT-2's end-of-text marker, used here as the initial context.
+  const ids=[50256,...realIds];
+  const contextLimit=model.config.n_positions || model.config.max_position_embeddings || 1024;
+  if(ids.length>contextLimit)throw new Error(`This model supports at most ${contextLimit-1} text tokens plus the start marker. This sentence has ${realIds.length} tokens. Shorten it and try again.`);
+  setStatus('Model ready · Calculating token probabilities…','loading');
+  const inputs={
+    input_ids:new Tensor('int64',BigInt64Array.from(ids,id=>BigInt(id)),[1,ids.length]),
+    attention_mask:new Tensor('int64',new BigInt64Array(ids.length).fill(1n),[1,ids.length])
+  };
+  let outputs;
+  try {
+    // One forward pass gives every position's next-token logits.
+    outputs=await model(inputs);
+    const logits=outputs.logits;
+    const [batch,positions,vocabulary]=logits.dims;
+    if(batch!==1 || positions!==ids.length || !vocabulary)throw new Error('The model returned an unexpected logits shape.');
+    const data=logits.data;
+    const rows=realIds.map((id,index)=>{
+      // Position 0 predicts the first real token; position i predicts token i+1.
+      const offset=index*vocabulary;
+      const logP=data[offset+id]-logNormalizer(data,offset,vocabulary);
+      if(!Number.isFinite(logP))throw new Error('The model returned an invalid token probability.');
+      return {token:tokenizer.decode([id]),id,logP};
+    });
+    const lastOffset=(ids.length-1)*vocabulary;
+    const lastNormalizer=logNormalizer(data,lastOffset,vocabulary);
+    // Keep the top eight logits. Softmax preserves their ordering.
+    const top=[];
+    for(let id=0;id<vocabulary;id++){
+      const score=data[lastOffset+id];
+      if(top.length<8 || score>top[top.length-1].score){top.push({id,score});top.sort((a,b)=>b.score-a.score);if(top.length>8)top.pop();}
+    }
+    const next=top.map(({id,score})=>({id,token:tokenizer.decode([id]),probability:Math.exp(score-lastNormalizer)}));
+    return {rows,next};
+  } finally {disposeTensors(outputs);disposeTensors(inputs);}
+};
+document.dispatchEvent(new Event('model-library-ready'));
+</script>
+</body>
+</html>
